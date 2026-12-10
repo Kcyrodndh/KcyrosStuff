@@ -107,15 +107,18 @@ task.spawn(function()
             local slotOne = bossesSub and bossesSub:FindFirstChild("1")
             if not slotOne then return end
 
+            local basePartObj = slotOne:FindFirstChild("BasePart")
             local foundNames = {}
             local seenBosses = {}
 
             for _, desc in ipairs(slotOne:GetDescendants()) do
-                if desc.Name == "Part" and desc.Parent and desc.Parent ~= slotOne then
-                    local bossName = desc.Parent.Name
-                    if not seenBosses[bossName] then
-                        seenBosses[bossName] = true
-                        table.insert(foundNames, bossName)
+                if desc.Name == "Part" and desc.Parent and desc.Parent ~= slotOne and desc.Parent.Name ~= "BasePart" then
+                    if not (basePartObj and desc:IsDescendantOf(basePartObj)) then
+                        local bossName = desc.Parent.Name
+                        if not seenBosses[bossName] then
+                            seenBosses[bossName] = true
+                            table.insert(foundNames, bossName)
+                        end
                     end
                 end
             end
