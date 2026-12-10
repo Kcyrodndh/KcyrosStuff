@@ -55,10 +55,11 @@ local TrashButton = MainTab:CreateButton({
    end,
 })
 
-local BossTab = Window:CreateTab("Active Bosses", nil)
+local BossesTab = Window:CreateTab("Active Bosses", nil)
 
-local BossInfoParagraph = BossTab:CreateParagraph({Title = "How to use Join feature:", Content = "Wait for a fight to start, and hit the button within the next seconds. Make sure you meet the requeriments to join it. You can join them even if its a solo boss, and get the full rewards of them!"})
+local BossesInfoParagraph = BossesTab:CreateParagraph({Title = "How to use Join feature:", Content = "Wait for a fight to start, and hit the button within the next seconds. Make sure you meet the requeriments to join it. You can join them even if its a solo boss, and get the full rewards of them!"})
 
+local BossesTab = Window:CreateTab("Bosses", nil)
 local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
 
 local function SetupBossTracker(folder)
@@ -67,19 +68,20 @@ local function SetupBossTracker(folder)
     local canJoin = true
     local isCleanedUp = false
 
-    local BossSection = BossTab:CreateSection(folder.Name)
-    local BossLabel = BossTab:CreateLabel(boss)
-    local TimeLabel = BossTab:CreateLabel("Time: " .. tostring(time))
+    local tag = "[" .. folder.Name .. "] "
+
+    local BossSection = BossesTab:CreateSection(folder.Name)
+    local BossLabel = BossesTab:CreateLabel(tag .. "Boss: " .. boss)
+    local TimeLabel = BossesTab:CreateLabel(tag .. "Time: 0")
     
-    local JoinButton = BossTab:CreateButton({
-        Name = "Join",
+    local JoinButton = BossesTab:CreateButton({
+        Name = tag .. "Join",
         Callback = function()
             if not canJoin or time >= 15 or isCleanedUp then
                 return
             end
             
             print("Joining boss in folder:", folder.Name)
-            -- Add your join/teleport logic here
         end,
     })
 
@@ -87,12 +89,20 @@ local function SetupBossTracker(folder)
         if isCleanedUp then return end
         isCleanedUp = true
 
-        local elements = {BossSection, BossLabel, TimeLabel, JoinButton}
-        for _, element in ipairs(elements) do
-            if element and element.Destroy then
-                pcall(function()
-                    element:Destroy()
-                end)
+        local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
+        local rayfieldGui = guiParent:FindFirstChild("Rayfield")
+
+        if rayfieldGui then
+            for _, obj in ipairs(rayfieldGui:GetDescendants()) do
+                if obj:IsA("TextLabel") and (obj.Text == folder.Name or string.find(obj.Text, tag, 1, true)) then
+                    local container = obj
+                    while container and container.Parent and not container.Parent:IsA("ScrollingFrame") do
+                        container = container.Parent
+                    end
+                    if container and container.Parent and container.Parent:IsA("ScrollingFrame") then
+                        container:Destroy()
+                    end
+                end
             end
         end
     end
@@ -115,17 +125,17 @@ local function SetupBossTracker(folder)
             time += 1
             
             if TimeLabel and TimeLabel.Set then
-                TimeLabel:Set("Time: " .. tostring(time))
+                TimeLabel:Set(tag .. "Time: " .. tostring(time))
             end
 
             if BossLabel and BossLabel.Set then
-                BossLabel:Set(boss)
+                BossLabel:Set(tag .. "Boss: " .. boss)
             end
 
             if time >= 15 and canJoin then
                 canJoin = false
                 if JoinButton and JoinButton.Set then
-                    JoinButton:Set("Can't join anymore")
+                    JoinButton:Set(tag .. "Can't join anymore")
                 end
             end
         end
@@ -145,7 +155,6 @@ ActiveBossesFolder.ChildAdded:Connect(function(child)
         SetupBossTracker(child)
     end
 end)
-
 
 local SandyTab = Window:CreateTab("Sandy Beach", nil)
 
