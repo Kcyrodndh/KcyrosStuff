@@ -202,7 +202,6 @@ task.spawn(function()
     end)
 end)
 
-
 local SandyTab = Window:CreateTab("Sandy Beach", nil)
 
 local IslandsSection = SandyTab:CreateSection("Islands' stuff")
