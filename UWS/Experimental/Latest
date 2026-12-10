@@ -66,10 +66,34 @@ task.spawn(function()
     task.wait(1)
     local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
     local trackedContainers = {}
+    local isCreatingUI = false
+
+    local function getBossesTabPage()
+        local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
+        for _, gui in ipairs(guiParent:GetChildren()) do
+            if gui.Name == "Rayfield" and gui.Enabled then
+                local main = gui:FindFirstChild("Main")
+                local elements = main and main:FindFirstChild("Elements")
+                local page = elements and elements:FindFirstChild("Active Bosses")
+                if page then
+                    return page
+                end
+            end
+        end
+        return nil
+    end
 
     local function SetupBossTracker(container)
         if trackedContainers[container] then return end
+        if not string.match(container.Name, "^Slot%d+$") then
+            return
+        end
         trackedContainers[container] = true
+
+        while isCreatingUI do
+            task.wait()
+        end
+        isCreatingUI = true
 
         local boss = "Searching..."
         local time = 0
@@ -81,13 +105,22 @@ task.spawn(function()
         local function updateBossName()
             if boss ~= "Searching..." and boss ~= "" then return end
 
-            local hrp = container:FindFirstChild("HumanoidRootPart", true)
-            if hrp and hrp.Parent then
-                boss = hrp.Parent.Name
+            local bossesSub = container:FindFirstChild("Bosses") or container
+            local rootPart = bossesSub:FindFirstChild("RootPart", true) or bossesSub:FindFirstChild("HumanoidRootPart", true)
+            if rootPart and rootPart.Parent then
+                boss = rootPart.Parent.Name
             end
         end
 
         updateBossName()
+
+        local tabPage = getBossesTabPage()
+        local beforeChildren = {}
+        if tabPage then
+            for _, child in ipairs(tabPage:GetChildren()) do
+                beforeChildren[child] = true
+            end
+        end
 
         local ok, BossSection, BossLabel, TimeLabel, JoinButton = pcall(function()
             local sec = BossesTab:CreateSection(container.Name)
@@ -96,7 +129,7 @@ task.spawn(function()
             local jBtn = BossesTab:CreateButton({
                 Name = tag .. "Join",
                 Callback = function()
-                    if not canJoin or time >= 15 or isCleanedUp then
+                    if not canJoin or time >= 10 or isCleanedUp then
                         return
                     end
 
@@ -110,6 +143,17 @@ task.spawn(function()
             return sec, bLbl, tLbl, jBtn
         end)
 
+        local createdInstances = {}
+        if tabPage then
+            for _, child in ipairs(tabPage:GetChildren()) do
+                if not beforeChildren[child] then
+                    table.insert(createdInstances, child)
+                end
+            end
+        end
+
+        isCreatingUI = false
+
         if not ok then
             trackedContainers[container] = nil
             return
@@ -120,37 +164,12 @@ task.spawn(function()
             isCleanedUp = true
             trackedContainers[container] = nil
 
-            local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
-            for _, gui in ipairs(guiParent:GetChildren()) do
-                if gui.Name == "Rayfield" and gui.Enabled then
-                    for _, obj in ipairs(gui:GetDescendants()) do
-                        if obj:IsA("TextLabel") and (obj.Text == container.Name or string.find(obj.Text, tag, 1, true)) then
-                            local frame = obj
-                            while frame and frame.Parent and not frame.Parent:IsA("ScrollingFrame") do
-                                frame = frame.Parent
-                            end
-                            if frame and frame.Parent and frame.Parent:IsA("ScrollingFrame") then
-                                local scrollingFrame = frame.Parent
-
-                                if frame.Name == "SectionTitle" then
-                                    local children = scrollingFrame:GetChildren()
-                                    for i, child in ipairs(children) do
-                                        if child == frame and i > 1 then
-                                            local prev = children[i - 1]
-                                            if prev and prev.Name == "SectionSpacing" then
-                                                prev:Destroy()
-                                            end
-                                            break
-                                        end
-                                    end
-                                end
-
-                                frame:Destroy()
-                            end
-                        end
-                    end
+            for _, inst in ipairs(createdInstances) do
+                if inst and inst.Parent then
+                    inst:Destroy()
                 end
             end
+            table.clear(createdInstances)
         end
 
         local ancestryConn
@@ -194,13 +213,15 @@ task.spawn(function()
     end
 
     for _, item in ipairs(ActiveBossesFolder:GetChildren()) do
-        SetupBossTracker(item)
+        task.spawn(SetupBossTracker, item)
     end
 
     ActiveBossesFolder.ChildAdded:Connect(function(child)
+        task.wait(0.2)
         SetupBossTracker(child)
     end)
 end)
+
 
 local SandyTab = Window:CreateTab("Sandy Beach", nil)
 
