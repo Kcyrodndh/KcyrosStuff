@@ -57,102 +57,103 @@ local TrashButton = MainTab:CreateButton({
 
 local BossesTab = Window:CreateTab("Active Bosses", nil)
 
-local BossesInfoParagraph = BossesTab:CreateParagraph({Title = "How to use Join feature:", Content = "Wait for a fight to start, and hit the button within the next seconds. Make sure you meet the requeriments to join it. You can join them even if its a solo boss, and get the full rewards of them!"})
+local BossesInfoParagraph = BossesTab:CreateParagraph({
+    Title = "How to use Join feature:",
+    Content = "Wait for a fight to start, and hit the button within the next seconds. Make sure you meet the requirements to join it. You can join them even if its a solo boss, and get the full rewards of them!"
+})
 
-local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
+task.spawn(function()
+    local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
 
-local function SetupBossTracker(folder)
-    local boss = "" 
-    local time = 0
-    local canJoin = true
-    local isCleanedUp = false
+    local function SetupBossTracker(container)
+        local boss = ""
+        local time = 0
+        local canJoin = true
+        local isCleanedUp = false
 
-    local tag = "[" .. folder.Name .. "] "
+        local tag = "[" .. container.Name .. "] "
 
-    local BossSection = BossesTab:CreateSection(folder.Name)
-    local BossLabel = BossesTab:CreateLabel(tag .. "Boss: " .. boss)
-    local TimeLabel = BossesTab:CreateLabel(tag .. "Time: 0")
-    
-    local JoinButton = BossesTab:CreateButton({
-        Name = tag .. "Join",
-        Callback = function()
-            if not canJoin or time >= 15 or isCleanedUp then
-                return
-            end
-            
-            print("Joining boss in folder:", folder.Name)
-        end,
-    })
+        local BossSection = BossesTab:CreateSection(container.Name)
+        local BossLabel = BossesTab:CreateLabel(tag .. "Boss: " .. boss)
+        local TimeLabel = BossesTab:CreateLabel(tag .. "Time: 0")
 
-    local function CleanupUI()
-        if isCleanedUp then return end
-        isCleanedUp = true
+        local JoinButton = BossesTab:CreateButton({
+            Name = tag .. "Join",
+            Callback = function()
+                if not canJoin or time >= 15 or isCleanedUp then
+                    return
+                end
 
-        local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
-        local rayfieldGui = guiParent:FindFirstChild("Rayfield")
+                print("Joining boss in container:", container.Name)
+            end,
+        })
 
-        if rayfieldGui then
-            for _, obj in ipairs(rayfieldGui:GetDescendants()) do
-                if obj:IsA("TextLabel") and (obj.Text == folder.Name or string.find(obj.Text, tag, 1, true)) then
-                    local container = obj
-                    while container and container.Parent and not container.Parent:IsA("ScrollingFrame") do
-                        container = container.Parent
-                    end
-                    if container and container.Parent and container.Parent:IsA("ScrollingFrame") then
-                        container:Destroy()
+        local function CleanupUI()
+            if isCleanedUp then return end
+            isCleanedUp = true
+
+            local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
+            local rayfieldGui = guiParent:FindFirstChild("Rayfield")
+
+            if rayfieldGui then
+                for _, obj in ipairs(rayfieldGui:GetDescendants()) do
+                    if obj:IsA("TextLabel") and (obj.Text == container.Name or string.find(obj.Text, tag, 1, true)) then
+                        local frame = obj
+                        while frame and frame.Parent and not frame.Parent:IsA("ScrollingFrame") do
+                            frame = frame.Parent
+                        end
+                        if frame and frame.Parent and frame.Parent:IsA("ScrollingFrame") then
+                            frame:Destroy()
+                        end
                     end
                 end
             end
         end
+
+        local ancestryConn
+        ancestryConn = container.AncestryChanged:Connect(function(_, parent)
+            if not parent or parent ~= ActiveBossesFolder then
+                if ancestryConn then
+                    ancestryConn:Disconnect()
+                end
+                CleanupUI()
+            end
+        end)
+
+        task.spawn(function()
+            while not isCleanedUp and container and container.Parent == ActiveBossesFolder do
+                task.wait(1)
+                if isCleanedUp or container.Parent ~= ActiveBossesFolder then break end
+
+                time += 1
+
+                if TimeLabel and TimeLabel.Set then
+                    TimeLabel:Set(tag .. "Time: " .. tostring(time))
+                end
+
+                if BossLabel and BossLabel.Set then
+                    BossLabel:Set(tag .. "Boss: " .. boss)
+                end
+
+                if time >= 15 and canJoin then
+                    canJoin = false
+                    if JoinButton and JoinButton.Set then
+                        JoinButton:Set(tag .. "Can't join anymore")
+                    end
+                end
+            end
+
+            CleanupUI()
+        end)
     end
 
-    local ancestryConn
-    ancestryConn = folder.AncestryChanged:Connect(function(_, parent)
-        if not parent or parent ~= ActiveBossesFolder then
-            if ancestryConn then
-                ancestryConn:Disconnect()
-            end
-            CleanupUI()
-        end
-    end)
-
-    task.spawn(function()
-        while not isCleanedUp and folder and folder.Parent == ActiveBossesFolder do
-            task.wait(1)
-            if isCleanedUp or folder.Parent ~= ActiveBossesFolder then break end
-
-            time += 1
-            
-            if TimeLabel and TimeLabel.Set then
-                TimeLabel:Set(tag .. "Time: " .. tostring(time))
-            end
-
-            if BossLabel and BossLabel.Set then
-                BossLabel:Set(tag .. "Boss: " .. boss)
-            end
-
-            if time >= 15 and canJoin then
-                canJoin = false
-                if JoinButton and JoinButton.Set then
-                    JoinButton:Set(tag .. "Can't join anymore")
-                end
-            end
-        end
-
-        CleanupUI()
-    end)
-end
-
-for _, item in ipairs(ActiveBossesFolder:GetChildren()) do
-    if item:IsA("Folder") then
+    for _, item in ipairs(ActiveBossesFolder:GetChildren()) do
         SetupBossTracker(item)
     end
-end
 
-ActiveBossesFolder.ChildAdded:Connect(function(child)
-    if child:IsA("Folder") then
+    ActiveBossesFolder.ChildAdded:Connect(function(child)
         SetupBossTracker(child)
-    end
+    end)
 end)
 
 local SandyTab = Window:CreateTab("Sandy Beach", nil)
