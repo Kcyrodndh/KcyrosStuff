@@ -106,9 +106,9 @@ task.spawn(function()
             if boss ~= "Searching..." and boss ~= "" then return end
 
             local bossesSub = container:FindFirstChild("Bosses") or container
-            local rootPart = bossesSub:FindFirstChild("RootPart", true) or bossesSub:FindFirstChild("HumanoidRootPart", true)
-            if rootPart and rootPart.Parent then
-                boss = rootPart.Parent.Name
+            local foundPart = bossesSub:FindFirstChild("Part", true)
+            if foundPart and foundPart.Parent then
+                boss = foundPart.Parent.Name
             end
         end
 
@@ -199,7 +199,7 @@ task.spawn(function()
                         BossLabel:Set(tag .. "Boss: " .. boss)
                     end
 
-                    if time >= 15 and canJoin then
+                    if time >= 10 and canJoin then
                         canJoin = false
                         if JoinButton and JoinButton.Set then
                             JoinButton:Set(tag .. "Can't join anymore")
