@@ -63,72 +63,6 @@ local BossesInfoParagraph = BossesTab:CreateParagraph({
 })
 
 task.spawn(function()
-    local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
-
-    local function SetupBossTracker(container)
-        local boss = ""
-        local time = 0
-        local canJoin = true
-        local isCleanedUp = false
-
-        local tag = "[" .. container.Name .. "] "
-
-        local BossSection = BossesTab:CreateSection(container.Name)
-        local BossLabel = BossesTab:CreateLabel(tag .. "Boss: " .. boss)
-        local TimeLabel = BossesTab:CreateLabel(tag .. "Time: 0")
-
-        local JoinButton = BossesTab:CreateButton({
-            Name = tag .. "Join",
-            Callback = function()
-                if not canJoin or time >= 15 or isCleanedUp then
-                    return
-                end
-
-                print("Joining boss in container:", container.Name)
-            end,
-        })
-
-        local function CleanupUI()
-            if isCleanedUp then return end
-            isCleanedUp = true
-
-            local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
-            local rayfieldGui = guiParent:FindFirstChild("Rayfield")
-
-            if rayfieldGui then
-                for _, obj in ipairs(rayfieldGui:GetDescendants()) do
-                    if obj:IsA("TextLabel") and (obj.Text == container.Name or string.find(obj.Text, tag, 1, true)) then
-                        local frame = obj
-                        while frame and frame.Parent and not frame.Parent:IsA("ScrollingFrame") do
-                            frame = frame.Parent
-                        end
-                        if frame and frame.Parent and frame.Parent:IsA("ScrollingFrame") then
-                            frame:Destroy()
-                        end
-                    end
-                end
-            end
-        end
-
-        local ancestryConn
-        ancestryConn = container.AncestryChanged:Connect(function(_, parent)
-            if not parent or parent ~= ActiveBossesFolder then
-                if ancestryConn then
-                    ancestryConn:Disconnect()
-                end
-                CleanupUI()
-            end
-        end)
-
-        task.spawn(function()
-local BossesTab = Window:CreateTab("Active Bosses", nil)
-
-local BossesInfoParagraph = BossesTab:CreateParagraph({
-    Title = "How to use Join feature:",
-    Content = "Wait for a fight to start, and hit the button within the next seconds. Make sure you meet the requirements to join it. You can join them even if its a solo boss, and get the full rewards of them!"
-})
-
-task.spawn(function()
     task.wait(1)
     local ActiveBossesFolder = workspace:WaitForChild("ActiveBosses")
     local trackedContainers = {}
@@ -235,6 +169,7 @@ task.spawn(function()
         SetupBossTracker(child)
     end)
 end)
+
 
 local SandyTab = Window:CreateTab("Sandy Beach", nil)
 
