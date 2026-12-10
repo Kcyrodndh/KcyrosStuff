@@ -103,12 +103,25 @@ task.spawn(function()
         local tag = "[" .. container.Name .. "] "
 
         local function updateBossName()
-            if boss ~= "Searching..." and boss ~= "" then return end
+            local bossesSub = container:FindFirstChild("Bosses")
+            local slotOne = bossesSub and bossesSub:FindFirstChild("1")
+            if not slotOne then return end
 
-            local bossesSub = container:FindFirstChild("Bosses") or container
-            local foundPart = bossesSub:FindFirstChild("Part", true)
-            if foundPart and foundPart.Parent then
-                boss = foundPart.Parent.Name
+            local foundNames = {}
+            local seenBosses = {}
+
+            for _, desc in ipairs(slotOne:GetDescendants()) do
+                if desc.Name == "Part" and desc.Parent and desc.Parent ~= slotOne then
+                    local bossName = desc.Parent.Name
+                    if not seenBosses[bossName] then
+                        seenBosses[bossName] = true
+                        table.insert(foundNames, bossName)
+                    end
+                end
+            end
+
+            if #foundNames > 0 then
+                boss = table.concat(foundNames, ", ")
             end
         end
 
