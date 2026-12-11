@@ -146,9 +146,16 @@ task.spawn(function()
                         return
                     end
 
+                    local telName = "Ultraundyne tel"
+                    if game.PlaceId == 17310566965 then
+                        telName = "Ultraundyne tel"
+                    elseif game.PlaceId == 3723682915 then
+                        telName = "rudinn tel"
+                    end
+
                     local Event = game:GetService("ReplicatedStorage").GameRemotes.NotificationToFight
                     Event:FireServer(
-                        "Ultraundyne tel",
+                        telName,
                         container.Name
                     )
                 end,
