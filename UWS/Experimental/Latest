@@ -219,7 +219,7 @@ task.spawn(function()
                         BossLabel:Set(tag .. "Boss: " .. boss)
                     end
 
-                    if time >= 10 and canJoin then
+                    if time >= 8 and canJoin then
                         canJoin = false
                         if JoinButton and JoinButton.Set then
                             JoinButton:Set(tag .. "Can't join anymore")
@@ -365,7 +365,9 @@ local ChangeSection = MoreTab:CreateSection("Changelog")
 
 -- latest goes here.
 
-local v1_1_1hbParagraph = MoreTab:CreateParagraph({Title = "v1.1.1Hb [Current]", Content = "Happy Halloween! Added the Auto-PumpCandy collector. Changed the UI to fit Halloween (Temporal)"})
+local v1_1_2hbParagraph = MoreTab:CreateParagraph({Title = "v1.1.2Hb [Current]", Content = "Added one of the biggest features yet: the boss joiner! Ever wanted to join a fight with people but the max invites are 0 or they just dont invire you? Well guess what! You can now join them from the new Active Bosses Tab! Can check stats of fights like the time active, the boss's name and the Slot folder they are in. Still needs polishing, so for now v1.1.2b will be only in the Latest build."})
+
+local v1_1_1hbParagraph = MoreTab:CreateParagraph({Title = "v1.1.1Hb", Content = "Happy Halloween! Added the Auto-PumpCandy collector. Changed the UI to fit Halloween (Temporal)"})
 
 local v1_1bParagraph = MoreTab:CreateParagraph({
    Title = "v1.1b", 
